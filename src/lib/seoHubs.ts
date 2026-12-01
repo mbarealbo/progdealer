@@ -86,18 +86,28 @@ export function theCountry(name: string): string {
   return THE.has(name) ? `the ${name}` : name;
 }
 
-/** "21-23 Aug 2026", "30 Jun to 2 Jul 2027", "4 Nov 2027". */
-export function dateSpan(events: CatalogEvent[]): string {
-  if (!events.length) return '';
-  const a = new Date(events[0].data_ora);
-  const b = new Date(events[events.length - 1].data_ora);
-  const sameDay = eventDay(events[0]) === eventDay(events[events.length - 1]);
-  if (sameDay) return fmtShortDate(events[0].data_ora);
+/** "21-23 Aug 2026", "30 Jun to 2 Jul 2027", "4 Nov 2027", from two days (YYYY-MM-DD). */
+export function daySpan(start: string, end: string): string {
+  if (!start) return '';
+  if (!end || end === start) return fmtShortDate(start);
+  const a = new Date(`${start}T00:00:00Z`);
+  const b = new Date(`${end}T00:00:00Z`);
   const m = (d: Date) => d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
   if (a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth()) {
     return `${a.getUTCDate()}-${b.getUTCDate()} ${m(b)} ${b.getUTCFullYear()}`;
   }
-  return `${fmtShortDate(events[0].data_ora)} to ${fmtShortDate(events[events.length - 1].data_ora)}`;
+  return `${fmtShortDate(start)} to ${fmtShortDate(end)}`;
+}
+
+/** The span from the first to the last of these (sorted) events. */
+export function dateSpan(events: CatalogEvent[]): string {
+  if (!events.length) return '';
+  return daySpan(eventDay(events[0]), eventDay(events[events.length - 1]));
+}
+
+/** The days a festival edition runs, its own dates first. */
+export function editionSpan(ed: Edition): string {
+  return daySpan(ed.start, ed.end);
 }
 
 // ---------- Links ----------
@@ -122,7 +132,14 @@ const INDEX_OF: Record<HubKind, LinkItem | null> = {
 
 // ---------- Festival editions ----------
 
-export interface Edition { year: string; events: CatalogEvent[]; upcoming: boolean }
+export interface Edition {
+  year: string;
+  events: CatalogEvent[];
+  upcoming: boolean;
+  /** First and last day (YYYY-MM-DD): the festival's own, else those of the events. */
+  start: string;
+  end: string;
+}
 
 const EDITION_GAP_DAYS = 7;
 const dayMs = (e: CatalogEvent) => Date.parse(eventDay(e) + 'T00:00:00Z');
@@ -142,7 +159,17 @@ export function festivalEdition(h: Hub): Edition | null {
   while (i > 0 && dayMs(all[i]) - dayMs(all[i - 1]) <= EDITION_GAP_DAYS * 86400000) i--;
   while (j < all.length - 1 && dayMs(all[j + 1]) - dayMs(all[j]) <= EDITION_GAP_DAYS * 86400000) j++;
   const events = all.slice(i, j + 1);
-  return { year: eventDay(events[0]).slice(0, 4), events, upcoming };
+  const year = eventDay(events[0]).slice(0, 4);
+  // One listing can stand for a whole weekend: the festival's own first and
+  // last day widen the span (see `days` in data/festivals.ts).
+  let start = eventDay(events[0]);
+  let end = eventDay(events[events.length - 1]);
+  const own = h.festival?.days?.[year];
+  if (own) {
+    if (own[0] < start) start = own[0];
+    if (own[1] > end) end = own[1];
+  }
+  return { year, events, upcoming, start, end };
 }
 
 /** Bands on a festival bill, the festival's own name left out. */
@@ -186,7 +213,8 @@ export function hubCopy(c: Catalog, h: Hub): PageCopy {
       const place = ed ? festivalPlace(h, ed.events) : '';
       const lineup = ed ? festivalLineup(h, ed.events) : [];
       const blurb = h.festival?.blurb || '';
-      const when = ed ? `The ${ed.year} edition${ed.upcoming ? ' runs' : ' ran'} ${dateSpan(ed.events).includes(' to ') ? 'from ' : 'on '}${dateSpan(ed.events)}${place ? ` in ${place}` : ''}` : '';
+      const span = ed ? editionSpan(ed) : '';
+      const when = ed ? `The ${ed.year} edition${ed.upcoming ? ' runs' : ' ran'} ${span.includes(' to ') ? 'from ' : 'on '}${span}${place ? ` in ${place}` : ''}` : '';
       const who = lineup.length ? `, with ${listMore(lineup.slice(0, 6), lineup.length)}` : '';
       return {
         eyebrow: `Festival${place ? ` · ${place}` : ''}`,
@@ -353,7 +381,7 @@ export function festivalIndexLink(f: Hub): LinkItem {
   const ed = festivalEdition(f);
   if (!ed) return hubLink(f);
   const place = festivalPlace(f, ed.events);
-  return { name: `${f.name} ${ed.year}`, path: hubPath('festival', f.slug), note: [dateSpan(ed.events), place].filter(Boolean).join(' · ') };
+  return { name: `${f.name} ${ed.year}`, path: hubPath('festival', f.slug), note: [editionSpan(ed), place].filter(Boolean).join(' · ') };
 }
 
 // ---------- Metadata ----------
@@ -414,7 +442,7 @@ export function hubMeta(c: Catalog, h: Hub, origin: string = SITE_URL): PageMeta
       const lineup = ed ? festivalLineup(h, ed.events) : [];
       title = fitTitle(ed ? `${h.name} ${ed.year}` : h.name, 'dates, lineup and tickets');
       description = ed
-        ? `${h.name} ${ed.year}${place ? ` in ${place}` : ''}: ${dateSpan(ed.events)}.${lineup.length ? ` Lineup: ${lineup.slice(0, 5).join(', ')}${lineup.length > 5 ? ' and more' : ''}.` : ''} Dates, lineup and tickets on ProgDealer.`
+        ? `${h.name} ${ed.year}${place ? ` in ${place}` : ''}: ${editionSpan(ed)}.${lineup.length ? ` Lineup: ${lineup.slice(0, 5).join(', ')}${lineup.length > 5 ? ' and more' : ''}.` : ''} Dates, lineup and tickets on ProgDealer.`
         : `${h.name}: dates, lineup and tickets on ProgDealer.`;
       if (ed && ed.upcoming) {
         const first = ed.events[0];
@@ -424,8 +452,8 @@ export function hubMeta(c: Catalog, h: Hub, origin: string = SITE_URL): PageMeta
           '@type': 'Festival',
           name: `${h.name} ${ed.year}`,
           url: canonical,
-          startDate: first.data_ora,
-          endDate: last.data_ora,
+          startDate: ed.start === eventDay(first) ? first.data_ora : ed.start,
+          endDate: ed.end === eventDay(last) ? last.data_ora : ed.end,
           eventStatus: 'https://schema.org/EventScheduled',
           eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
           location: (miniEventLd(first, origin) as { location: unknown }).location,

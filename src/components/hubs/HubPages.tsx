@@ -7,7 +7,7 @@ import { useCatalog } from '../../hooks/useCatalog';
 import { usePageMeta } from '../../hooks/useDocumentMeta';
 import { hubsOf, cityNameOf, type CatalogEvent, type Hub, type HubKind } from '../../lib/catalog';
 import {
-  hubCopy, hubMeta, hubSections, indexCopy, indexMeta, indexSections, festivalEdition, dateSpan,
+  hubCopy, hubMeta, hubSections, indexCopy, indexMeta, indexSections, festivalEdition, editionSpan,
   type IndexKind, type PageCopy, type Section,
 } from '../../lib/seoHubs';
 import { fmtShortDate, type LinkItem } from '../../lib/seo';
@@ -160,7 +160,7 @@ function HubFacts({ hub }: { hub: Hub }) {
   const ed = hub.kind === 'festival' ? festivalEdition(hub) : null;
   const facts: [string, string][] = [];
   if (ed) {
-    facts.push([dateSpan(ed.events), ed.upcoming ? 'Next edition' : 'Last edition']);
+    facts.push([editionSpan(ed), ed.upcoming ? 'Next edition' : 'Last edition']);
     facts.push([nf.format(ed.events.length), ed.events.length === 1 ? 'Show' : 'Shows']);
   } else {
     facts.push([nf.format(hub.upcoming.length), 'Upcoming']);
