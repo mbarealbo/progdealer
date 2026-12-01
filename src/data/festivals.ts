@@ -47,6 +47,7 @@ export const FESTIVALS: FestivalDef[] = [
   { slug: 'festival-crescendo', name: 'Festival Crescendo', pattern: /\bfestival crescendo\b|\bcrescendo festival\b/i, city: 'Saint-Palais-sur-Mer', country: 'France', website: 'https://www.festival-crescendo.com', blurb: 'A free prog festival on the Atlantic coast of France.' },
   { slug: 'ready-for-prog', name: 'Ready for Prog Festival', pattern: /\bready for prog\b/i, city: 'Toulouse', country: 'France', blurb: 'A prog festival in Toulouse.' },
   { slug: '2days-prog', name: '2Days Prog + 1', pattern: /\b2\s?days prog\b/i, city: 'Veruno', country: 'Italy', website: 'https://www.ver1musica.it', blurb: 'The Italian prog festival in Veruno, near Lake Maggiore.' },
+  { slug: 'prog-night-festival', name: 'The Prog Night Festival', pattern: /\bprog night festival\b/i, city: 'Vizzolo Predabissi', country: 'Italy', website: 'https://www.facebook.com/TheProgNightfestival/', blurb: 'A night of Italian prog at the Auditorium Carla Fracci, southeast of Milan.' },
   { slug: 'haugesund-prog-rock', name: 'Haugesund Prog & Rock Festival', pattern: /\bhaugesund prog\b/i, city: 'Haugesund', country: 'Norway', blurb: 'Prog and rock in Haugesund, on the Norwegian west coast.' },
   { slug: 'rosfest', name: 'RoSfest', pattern: /\brosfest\b/i, city: 'Sarasota', country: 'United States', website: 'https://rosfest.org', blurb: 'The Rites of Spring prog festival, last held in Sarasota, Florida.' },
 ];
