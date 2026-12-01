@@ -1,11 +1,18 @@
 name: Refresh events (Firecrawl)
 
-# Scrapes prog listings via Firecrawl and upserts them into Supabase.
-# Runs on the 1st and 16th of every month (~every 15 days) at 06:00 UTC,
-# and can be triggered manually (with an optional dry run).
+# Two schedules:
+# - every day at 05:00 UTC, a quick free run that reads only the bands' own
+#   JSON feeds (--feeds: Seated widgets, no Firecrawl). A new tour shows up
+#   within a day: in November 2026 the Dream Theater tour sat on the band's
+#   site for days before a reader told us it was missing.
+# - on the 1st and 16th at 06:00 UTC, the full run (all sources + discovery).
+# Both can be triggered by hand. If a run fails or is cut off, an issue is
+# opened and assigned to the owner, so a stuck refresh never goes unnoticed
+# again (the 1 and 16 Nov 2026 runs died silently).
 
 on:
   schedule:
+    - cron: '0 5 * * *'
     - cron: '0 6 1,16 * *'
   workflow_dispatch:
     inputs:
@@ -13,11 +20,19 @@ on:
         description: 'Dry run (scrape only, no DB write)'
         type: boolean
         default: false
+      feeds_only:
+        description: 'Only the bands own feeds (quick, free)'
+        type: boolean
+        default: false
 
 # Avoid overlapping runs.
 concurrency:
   group: refresh-events
   cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
 
 jobs:
   refresh:
@@ -42,4 +57,21 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SCRAPED_STATUS: approved
-        run: node scripts/scrape-events.mjs ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+          FEEDS: ${{ (github.event.schedule == '0 5 * * *' || github.event.inputs.feeds_only == 'true') && '--feeds' || '' }}
+        run: node scripts/scrape-events.mjs $DRY_RUN $FEEDS
+
+      - name: Tell the owner the refresh did not finish
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Event refresh did not finish"
+          body="The refresh run of $(date -u +%F) stopped before the end: $RUN_URL"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER"
+          fi

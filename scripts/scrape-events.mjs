@@ -7,7 +7,7 @@
 // to the `eventi_prog` shape and upserts it into Supabase (duplicates are
 // recognised by day + city + venue, see lib/dedupe.mjs).
 //
-// Run:  node scripts/scrape-events.mjs [--dry-run] [--limit=N] [--only=name] [--status=pending|approved]
+// Run:  node scripts/scrape-events.mjs [--dry-run] [--limit=N] [--only=name] [--feeds] [--status=pending|approved]
 //
 // --only=name scrapes just the sources whose name contains `name` (case
 // insensitive, no web discovery): a cheap way to test one source.
@@ -103,20 +103,23 @@ const SOURCES = [
   { name: 'Pendragon', url: 'https://www.pendragon.mu/tour-dates-2026/' },
   { name: 'Arena', url: 'https://www.arenaband.co.uk/' },
   { name: 'Pallas', url: 'https://www.pallasofficial.com/' },
-  { name: 'Steven Wilson', url: 'https://stevenwilsonhq.com/tour-dates/' },
   // Seated widgets: their JSON feed is read directly (lib/seated.mjs), free and
-  // without the LLM. `seated` is the widget's data-artist-id.
+  // without the LLM. `seated` is the widget's data-artist-id. The daily
+  // `--feeds` run reads only these, so a new tour shows up within a day:
+  // Dream Theater announced 30 dates in late November 2026 and the site missed
+  // them until a reader pointed it out.
   { name: 'Porcupine Tree', url: 'https://porcupinetree.com/tour-dates/', seated: 'c27258fa-5bef-44bb-9cdb-41c02a25120e' },
   { name: 'Dream Theater', url: 'https://dreamtheater.net/tour/', seated: '0be43148-933a-4b3c-a8e8-b17aa922bd00' },
   { name: 'Gazpacho', url: 'https://gazpachoworld.com/tour-dates/', seated: '1174bdde-24ab-4982-a248-8c9915018327' },
   { name: 'Ozric Tentacles', url: 'https://ozrics.com/live-shows/', seated: 'cf3d5355-945a-47ec-bcfe-388b826b0df8' },
+  { name: 'Steven Wilson', url: 'https://stevenwilsonhq.com/tour-dates/', seated: 'e32a9bb7-7c66-4571-ad47-cef4c9caa23c' },
   { name: 'The Pineapple Thief', url: 'https://www.pineapplethief.com/tour/' },
   { name: 'Big Big Train', url: 'https://www.bigbigtrain.com/live/' },
   { name: 'Anathema', url: 'https://www.anathemamusic.com/tour-dates/' },
   { name: 'Riverside', url: 'https://riversideband.pl/en/gigs' },
   { name: 'Leprous', url: 'https://leprous.net/tours/' },
   { name: 'Opeth', url: 'https://www.opeth.com/tour-dates' },
-  { name: 'Haken', url: 'https://hakenmusic.com/tour/' },
+  { name: 'Haken', url: 'https://hakenmusic.com/tour/', seated: 'b16d79f9-1a1f-4a0e-b5c8-f486027a7e37' },
   { name: 'Devin Townsend', url: 'https://hevydevy.com/tour-dates/' },
   { name: 'Between the Buried and Me', url: 'https://www.betweentheburiedandme.com/tour-dates/' },
   { name: "Caligula's Horse", url: 'https://www.caligulashorse.com/' },
@@ -151,6 +154,9 @@ const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const LIMIT = Number((args.find(a => a.startsWith('--limit=')) || '').split('=')[1]) || 0;
 const ONLY = ((args.find(a => a.startsWith('--only=')) || '').split('=')[1] || '').toLowerCase();
+// --feeds reads only the bands' own JSON feeds (Seated): free, no Firecrawl,
+// no web discovery. The daily run of the refresh workflow uses it.
+const FEEDS = args.includes('--feeds');
 const STATUS =
   (args.find(a => a.startsWith('--status=')) || '').split('=')[1] ||
   process.env.SCRAPED_STATUS ||
@@ -160,7 +166,7 @@ const FIRECRAWL_API_KEY = process.env.FIRECRAWL_API_KEY;
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!FIRECRAWL_API_KEY) fail('Missing FIRECRAWL_API_KEY');
+if (!FIRECRAWL_API_KEY && !FEEDS) fail('Missing FIRECRAWL_API_KEY');
 if (!['pending', 'approved'].includes(STATUS)) fail(`Invalid --status "${STATUS}" (use pending|approved)`);
 if (!DRY_RUN && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)) {
   fail('A real run needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (or pass --dry-run)');
@@ -285,8 +291,12 @@ const SEARCH_QUERIES = [
 // Skip social, aggregators-of-setlists and databases (the latter hallucinate dates).
 const JUNK_HOST = /facebook|instagram|twitter|x\.com|youtube|youtu\.be|spotify|wikipedia|reddit|tiktok|pinterest|last\.fm|discogs|apple\.com|amazon|progarchives|rateyourmusic|allmusic|genius\.com|setlist\.fm|bandcamp|\.pdf($|\?)/i;
 // Hosts the discovery found that gave only invented shows or acts outside prog
-// (audit of 27 November 2026): never scrape them again.
-const BLOCKED_HOST = /(^|\.)(thepsychedelicfurs\.com|jrocknews\.com|tokyonoizu\.com|tokyocheapo\.com|vividseats\.com|concerts50\.com|concerty\.com|concerts-metal\.com|ticketswap\.[a-z]+|treblezine\.com|stereoboard\.com|grooveist\.com)$/i;
+// (audits of 27 November and 1 December 2026): never scrape them again. The
+// news sites and magazine agendas of the second audit are real outlets, but the
+// extractor turned old tour news and loose listings into dates the bands'
+// own sites do not have (Dream Theater at Brixton, Steven Wilson at the
+// Roundhouse, Marillion at the Royal Albert Hall).
+const BLOCKED_HOST = /(^|\.)(thepsychedelicfurs\.com|jrocknews\.com|tokyonoizu\.com|tokyocheapo\.com|vividseats\.com|concerts50\.com|concerty\.com|concerts-metal\.com|ticketswap\.[a-z]+|treblezine\.com|stereoboard\.com|grooveist\.com|loudersound\.com|prog-mania\.com|betreutesproggen\.de|noteprogressive\.horizonsradio\.it)$/i;
 const MAX_DISCOVERED = 24;
 
 async function firecrawlSearch(query, limit = 6) {
@@ -509,8 +519,8 @@ async function readSource(source) {
 
 async function main() {
   let sources = [...SOURCES];
-  // Discover more prog event pages across the web (skip with --no-search, --limit or --only).
-  if (!args.includes('--no-search') && !LIMIT && !ONLY) {
+  // Discover more prog event pages across the web (skip with --no-search, --limit, --only or --feeds).
+  if (!args.includes('--no-search') && !LIMIT && !ONLY && !FEEDS) {
     process.stdout.write('🔎 web discovery (Firecrawl search)… ');
     const discovered = await discoverSources(new Set(SOURCES.map((s) => hostOf(s.url))));
     console.log(`+${discovered.length} sources`);
@@ -518,6 +528,7 @@ async function main() {
   }
   if (LIMIT > 0) sources = sources.slice(0, LIMIT);
   if (ONLY) sources = sources.filter((s) => s.name.toLowerCase().includes(ONLY));
+  if (FEEDS) sources = sources.filter((s) => s.seated);
 
   console.log(
     `▶ ProgDealer event refresh, ${sources.length} sources · ` +
