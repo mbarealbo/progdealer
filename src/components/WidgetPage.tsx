@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Copy } from 'lucide-react';
 import { Shell } from './hubs/HubPages';
 import { useCatalog } from '../hooks/useCatalog';
 import { usePageMeta } from '../hooks/useDocumentMeta';
-import { hubPath, topHubs, type HubKind } from '../lib/catalog';
+import { hubPath, hubsOf, topHubs, type HubKind } from '../lib/catalog';
+import WidgetBuilder, { type WidgetChoice } from './WidgetBuilder';
 import {
   WIDGET_FAQ, WIDGET_PAGE_COPY, badgeSnippet, widgetPageMeta, widgetSnippet, widgetTitle,
 } from '../lib/seoHubs';
@@ -83,28 +84,58 @@ export default function WidgetPage() {
   usePageMeta(meta);
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const [kind, setKind] = useState<HubKind>('festival');
-  const [slug, setSlug] = useState('');
+  const [params, setParams] = useSearchParams();
+  const [choice, setChoice] = useState<WidgetChoice | null>(null);
   const [limit, setLimit] = useState(5);
   const [dark, setDark] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  const options = useMemo(() => {
-    if (!catalog) return [];
-    const hubs = topHubs(catalog, kind).filter((h) => h.upcoming.length > 0);
-    return hubs.slice().sort((a, b) => a.name.localeCompare(b.name));
-  }, [catalog, kind]);
-
-  // A new kind starts on its busiest page.
+  // First widget: the one in the link (/widget?city=milan-italy), else the
+  // festival with the most shows coming up.
   useEffect(() => {
-    if (!catalog) return;
-    if (!options.some((h) => h.slug === slug)) {
-      const busiest = topHubs(catalog, kind).find((h) => h.upcoming.length > 0);
-      setSlug(busiest?.slug || '');
+    if (!catalog || choice) return;
+    for (const { kind } of KINDS) {
+      const wanted = params.get(kind);
+      const h = wanted ? hubsOf(catalog, kind).get(wanted.toLowerCase()) : undefined;
+      if (h) { setChoice({ kind, slug: h.slug }); return; }
     }
-  }, [catalog, kind, options, slug]);
+    const busiest = topHubs(catalog, 'festival').find((h) => h.upcoming.length > 0);
+    if (busiest) setChoice({ kind: 'festival', slug: busiest.slug });
+  }, [catalog, choice, params]);
 
-  const hub = options.find((h) => h.slug === slug);
+  const hub = catalog && choice ? hubsOf(catalog, choice.kind).get(choice.slug) : undefined;
+  const kind = choice?.kind || 'festival';
+  const slug = hub?.slug || '';
   const name = hub?.name || '';
+  const title = hub ? widgetTitle(kind, name) : '';
+
+  // The link keeps the choice, so a widget can be shared: /widget?country=united-states
+  const pick = useCallback((c: WidgetChoice) => {
+    setChoice(c);
+    setParams({ [c.kind]: c.slug }, { replace: true });
+  }, [setParams]);
+  const close = useCallback(() => setOpen(false), []);
+
+  const options = (
+    <div className="wb-opts">
+      <div className="wg-field">
+        <span className="label">Shows</span>
+        <div className="hub-chips">
+          {LIMITS.map((n) => (
+            <button key={n} className={`chip${n === limit ? ' on' : ''}`} aria-pressed={n === limit} onClick={() => setLimit(n)}>{n}</button>
+          ))}
+        </div>
+      </div>
+      <div className="wg-field">
+        <span className="label">Look</span>
+        <div className="hub-chips">
+          <button className={`chip${!dark ? ' on' : ''}`} aria-pressed={!dark} onClick={() => setDark(false)}>Light</button>
+          <button className={`chip${dark ? ' on' : ''}`} aria-pressed={dark} onClick={() => setDark(true)}>Dark</button>
+        </div>
+      </div>
+    </div>
+  );
+  const code = hub ? widgetSnippet(kind, slug, name, limit, dark) : '';
 
   return (
     <Shell>
@@ -122,38 +153,22 @@ export default function WidgetPage() {
         <div className="hub-sec-head"><h2>Build your widget</h2></div>
         <div className="wg-grid">
           <div className="wg-form">
-            <div className="wg-field">
-              <span className="label">Show the dates of</span>
-              <div className="hub-chips">
-                {KINDS.map((k) => (
-                  <button key={k.kind} className={`chip${k.kind === kind ? ' on' : ''}`} aria-pressed={k.kind === kind} onClick={() => setKind(k.kind)}>
-                    {k.label}
-                  </button>
-                ))}
+            <p className="wg-lead">
+              Pick a band, a festival, a genre, a country or any city with a prog show coming up, one step at a time.
+              The code to paste comes at the end.
+            </p>
+            {hub && (
+              <div className="wg-now">
+                <span className="label">Now showing</span>
+                <strong>{title}</strong>
               </div>
+            )}
+            <div>
+              <button className="btn btn-solid" onClick={() => setOpen(true)} disabled={!catalog}>
+                {catalog ? (hub ? 'Choose what it shows' : 'Start') : 'Loading the catalog…'}
+              </button>
             </div>
-            <label className="wg-field">
-              <span className="label">{KINDS.find((k) => k.kind === kind)?.label}</span>
-              <select className="wg-select" value={slug} onChange={(e) => setSlug(e.target.value)} disabled={!options.length}>
-                {!options.length && <option value="">Loading the catalog…</option>}
-                {options.map((h) => <option key={h.slug} value={h.slug}>{h.name} ({h.upcoming.length})</option>)}
-              </select>
-            </label>
-            <div className="wg-field">
-              <span className="label">Shows</span>
-              <div className="hub-chips">
-                {LIMITS.map((n) => (
-                  <button key={n} className={`chip${n === limit ? ' on' : ''}`} aria-pressed={n === limit} onClick={() => setLimit(n)}>{n}</button>
-                ))}
-              </div>
-            </div>
-            <div className="wg-field">
-              <span className="label">Look</span>
-              <div className="hub-chips">
-                <button className={`chip${!dark ? ' on' : ''}`} aria-pressed={!dark} onClick={() => setDark(false)}>Light</button>
-                <button className={`chip${dark ? ' on' : ''}`} aria-pressed={dark} onClick={() => setDark(true)}>Dark</button>
-              </div>
-            </div>
+            {hub && options}
           </div>
           <div className="wg-preview">
             <span className="label">Preview</span>
@@ -162,8 +177,24 @@ export default function WidgetPage() {
               : <p className="wg-wait">Loading the catalog…</p>}
           </div>
         </div>
-        {hub && <CopyBox label="Paste this where the dates should appear" code={widgetSnippet(kind, slug, name, limit, dark)} />}
+        {hub && <CopyBox label="Paste this where the dates should appear" code={code} />}
       </section>
+
+      {open && catalog && (
+        <WidgetBuilder
+          catalog={catalog}
+          onChoose={pick}
+          onClose={close}
+          doneTitle={title}
+          done={hub && (
+            <div className="wb-done">
+              {options}
+              <Preview key={`m/${kind}/${slug}/${limit}/${dark}`} kind={kind} slug={slug} name={name} limit={limit} dark={dark} />
+              <CopyBox label="Paste this where the dates should appear" code={code} />
+            </div>
+          )}
+        />
+      )}
 
       <section className="hub-sec" id="badge">
         <div className="hub-sec-head"><h2>“Listed on ProgDealer” badge</h2></div>
