@@ -432,6 +432,32 @@
 .pd .colophon a:hover { color: var(--ink); }
 .pd .hub-foot .colophon { margin-top: 24px; }
 
+/* ---------- Follow: Instagram and Facebook, the hidden track before the footer ---------- */
+.pd .follow-card {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 24px 48px;
+  background: var(--teal); color: var(--paper); border: 1px solid var(--ink); box-shadow: var(--print-lg); padding: 36px 40px;
+}
+.pd .follow-copy .eyebrow { color: var(--mustard-wash); }
+.pd .follow-copy h2 { margin-top: 8px; font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.05; color: var(--paper); }
+.pd .follow-copy p { margin-top: 14px; max-width: 46ch; color: rgba(236, 231, 220, 0.86); }
+.pd .follow-links { display: flex; flex-direction: column; gap: 12px; }
+.pd .follow-link {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 18px;
+  background: var(--paper-2); color: var(--ink); border: 1px solid var(--ink);
+  transition: transform 0.16s, box-shadow 0.16s;
+}
+.pd .follow-link:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--mustard); }
+.pd .follow-link .fl-text { display: flex; flex-direction: column; gap: 2px; }
+.pd .follow-link b { font-size: 1.02rem; font-weight: 600; }
+.pd .follow-link i { font-style: normal; font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.06em; color: var(--ink-3); }
+.pd .hub-wrap .follow { padding-top: 56px; }
+/* Margin, not padding: it collapses into the 96px under "More <genre>" when that block is there. */
+.pd .detail-wrap .follow { margin-top: 56px; padding: 0 0 72px; }
+.pd .hub-wrap .follow .wrap, .pd .detail-wrap .follow .wrap { padding: 0; }
+@media (max-width: 719px) {
+  .pd .follow-card { grid-template-columns: minmax(0, 1fr); padding: 26px 22px; }
+}
+
 /* ---------- Back to top ---------- */
 .pd .totop {
   position: fixed; right: 20px; bottom: 20px; z-index: 45;

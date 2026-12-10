@@ -8,6 +8,7 @@ import { withUtm } from '../lib/outbound';
 import { splitTitle, timeOf, fullDate } from '../utils/eventText';
 import EventCard, { Sleeve } from './home/EventCard';
 import Logo from './brand/Logo';
+import FollowUs from './FollowUs';
 import { useCatalog } from '../hooks/useCatalog';
 import { eventPath, parseEventParam, cityNameOf, countryNameOf, venueName, canonicalEvent, cleanArtists } from '../lib/catalog';
 import { eventRelated } from '../lib/seoHubs';
@@ -290,6 +291,8 @@ export default function EventDetailPage() {
             </div>
           </div>
         )}
+
+        <FollowUs />
       </div>
     </div>
   );

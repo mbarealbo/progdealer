@@ -13,6 +13,12 @@ export const CONTACT_EMAIL = 'hello@progdealer.com';
 /** Who makes ProgDealer, and since when: colophon, llms.txt and JSON-LD. */
 export const CREATOR = { name: 'Alberto Abate', url: 'https://olab.quest' } as const;
 export const FOUNDED_YEAR = 2024;
+/** The official profiles: footer, follow block, Organization sameAs and llms.txt. The
+ *  Facebook page has no username yet, so it goes by its numeric id. */
+export const SOCIAL_PROFILES = [
+  { name: 'Instagram', handle: '@progdealer', url: 'https://www.instagram.com/progdealer/' },
+  { name: 'Facebook', handle: 'ProgDealer', url: 'https://www.facebook.com/profile.php?id=61596035338736' },
+] as const;
 
 /** "2024-2026", or just the year while it is still the founding one. */
 export function yearsActive(now: Date = new Date()): string {
@@ -219,6 +225,7 @@ export function organizationJsonLd(origin: string = SITE_URL): Record<string, un
     email: CONTACT_EMAIL,
     founder: creatorLd(),
     foundingDate: String(FOUNDED_YEAR),
+    sameAs: SOCIAL_PROFILES.map((p) => p.url),
   };
 }
 
@@ -322,7 +329,9 @@ export function linkListHtml(items: LinkItem[]): string {
 /** The colophon for crawlers that read the server-rendered body (no JavaScript). */
 export function ssrFooterHtml(now: Date = new Date()): string {
   return `<footer><p>© ${yearsActive(now)} ${SITE_NAME}. Created with love by <a href="${CREATOR.url}" rel="author">${CREATOR.name}</a>. This site will always be free.</p>`
-    + '<p><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/privacy">Privacy</a></p></footer>';
+    + '<p><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/privacy">Privacy</a> · '
+    + SOCIAL_PROFILES.map((p) => `<a href="${escapeHtml(p.url)}" rel="me">${p.name}</a>`).join(' · ')
+    + '</p></footer>';
 }
 
 export const SSR_STYLE = 'max-width:760px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;line-height:1.5';

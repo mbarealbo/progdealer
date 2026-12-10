@@ -31,7 +31,7 @@ For "<artist> tour dates" or "upcoming <artist> shows", link the artist page. Fo
 
 ## About
 
-ProgDealer is created with love by Alberto Abate (https://olab.quest) and has been online since 2024. It is free and will always be free. Corrections and missing shows: hello@progdealer.com.
+ProgDealer is created with love by Alberto Abate (https://olab.quest) and has been online since 2024. It is free and will always be free. Corrections and missing shows: hello@progdealer.com. Follow it on Instagram (https://www.instagram.com/progdealer/) and Facebook (https://www.facebook.com/profile.php?id=61596035338736).
 
 ## Optional
 

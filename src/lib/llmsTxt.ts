@@ -5,7 +5,7 @@
 // netlify/edge-functions/llms-txt.ts; llmsTxt(null) is the static fallback
 // kept in public/llms.txt (same text, no catalog facts).
 import { type Catalog, type CatalogEvent, type Hub, billOf, eventDay, eventPath, topHubs } from './catalog.ts';
-import { CONTACT_EMAIL, CREATOR, FOUNDED_YEAR, SITE_NAME, SITE_URL, fmtDate, fmtShortDate, venuePlace } from './seo.ts';
+import { CONTACT_EMAIL, CREATOR, FOUNDED_YEAR, SITE_NAME, SITE_URL, SOCIAL_PROFILES, fmtDate, fmtShortDate, venuePlace } from './seo.ts';
 import { dateSpan, festivalIndexLink, upcomingEvents } from './seoHubs.ts';
 import { timeOf } from '../utils/eventText.ts';
 
@@ -152,7 +152,8 @@ export function llmsTxt(c: Catalog | null, now: Date = new Date()): string {
   out.push(
     '## About', '',
     `${SITE_NAME} is created with love by ${CREATOR.name} (${CREATOR.url}) and has been online since ${FOUNDED_YEAR}. `
-      + `It is free and will always be free. Corrections and missing shows: ${CONTACT_EMAIL}.`,
+      + `It is free and will always be free. Corrections and missing shows: ${CONTACT_EMAIL}. `
+      + `Follow it on ${SOCIAL_PROFILES.map((p) => `${p.name} (${p.url})`).join(' and ')}.`,
     '',
   );
   out.push(...OPTIONAL, '');

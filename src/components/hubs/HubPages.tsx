@@ -14,6 +14,7 @@ import { fmtShortDate, type LinkItem } from '../../lib/seo';
 import type { EventSummary } from '../../types/event';
 import { openCookieSettings } from '../../lib/consent';
 import Colophon from '../Colophon';
+import FollowUs, { FollowColumn } from '../FollowUs';
 
 const nf = new Intl.NumberFormat('en-US');
 
@@ -46,7 +47,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </div>
-      <main className="hub-wrap">{children}</main>
+      <main className="hub-wrap">{children}<FollowUs /></main>
       <footer className="foot hub-foot">
         <div className="wrap foot-top">
           <div className="foot-brand"><Logo height={30} /></div>
@@ -62,6 +63,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="label">For your site</span>
               <Link to="/widget">Free widget and badge</Link>
             </div>
+            <FollowColumn />
             <div>
               <span className="label">Project</span>
               <a href="/privacy">Privacy</a>

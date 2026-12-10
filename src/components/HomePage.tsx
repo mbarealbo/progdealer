@@ -23,6 +23,7 @@ import NearYou from './home/NearYou';
 import EventCard, { CardView } from './home/EventCard';
 import BackToTop from './home/BackToTop';
 import Colophon from './Colophon';
+import FollowUs, { FollowColumn } from './FollowUs';
 
 const EventsMap = lazy(() => import('./home/EventsMap'));
 // Only opened from "Add a show": loaded on first use, not with the home.
@@ -432,6 +433,9 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* ---------- Hidden track: follow on Instagram and Facebook ---------- */}
+      <FollowUs />
+
       {/* ---------- Footer ---------- */}
       <footer className="foot">
         <div className="wrap foot-top">
@@ -458,6 +462,7 @@ export default function HomePage() {
               <button onClick={requestAddEvent}>Add a show</button>
               <Link to="/widget">Widget for your site</Link>
             </div>
+            <FollowColumn />
             <div>
               <span className="label">Project</span>
               <a href="/privacy">Privacy</a>
