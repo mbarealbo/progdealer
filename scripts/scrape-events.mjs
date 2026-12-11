@@ -110,6 +110,8 @@ const SOURCES = [
   // them until a reader pointed it out.
   { name: 'Porcupine Tree', url: 'https://porcupinetree.com/tour-dates/', seated: 'c27258fa-5bef-44bb-9cdb-41c02a25120e' },
   { name: 'Dream Theater', url: 'https://dreamtheater.net/tour/', seated: '0be43148-933a-4b3c-a8e8-b17aa922bd00' },
+  // Residency with its own page and widget, separate from the main tour table above.
+  { name: 'Rush at Sphere', url: 'https://www.rush.com/sphere/', seated: 'a608990f-bbd1-4ff3-886f-a0ef3392041d' },
   { name: 'Gazpacho', url: 'https://gazpachoworld.com/tour-dates/', seated: '1174bdde-24ab-4982-a248-8c9915018327' },
   { name: 'Ozric Tentacles', url: 'https://ozrics.com/live-shows/', seated: 'cf3d5355-945a-47ec-bcfe-388b826b0df8' },
   { name: 'Steven Wilson', url: 'https://stevenwilsonhq.com/tour-dates/', seated: 'e32a9bb7-7c66-4571-ad47-cef4c9caa23c' },
