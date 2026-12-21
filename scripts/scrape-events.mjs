@@ -220,8 +220,11 @@ const EXTRACT_PROMPT =
   'List every upcoming date on the page, one event per show, even when a tour has many. ' +
   'Return startDate in strict ISO format YYYY-MM-DD and time as 24h HH:MM when known.';
 
+// Firecrawl API v2 (v1 answers 410 since 17 December 2026).
+const FIRECRAWL = 'https://api.firecrawl.dev/v2';
+
 async function firecrawlExtract(url) {
-  const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+  const res = await fetch(`${FIRECRAWL}/scrape`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${FIRECRAWL_API_KEY}`,
@@ -231,9 +234,8 @@ async function firecrawlExtract(url) {
       url,
       // The markdown comes with the JSON at no extra cost: it is what the
       // events are checked against (lib/onpage.mjs).
-      formats: ['json', 'markdown'],
+      formats: [{ type: 'json', prompt: EXTRACT_PROMPT, schema: EXTRACT_SCHEMA }, 'markdown'],
       onlyMainContent: true,
-      jsonOptions: { prompt: EXTRACT_PROMPT, schema: EXTRACT_SCHEMA },
     }),
   });
 
@@ -255,7 +257,7 @@ async function firecrawlExtract(url) {
 
 // Markdown-only scrape (1 credit) for sources with a deterministic parser.
 async function firecrawlMarkdown(url) {
-  const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+  const res = await fetch(`${FIRECRAWL}/scrape`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${FIRECRAWL_API_KEY}`,
@@ -303,14 +305,15 @@ const MAX_DISCOVERED = 24;
 
 async function firecrawlSearch(query, limit = 6) {
   try {
-    const res = await fetch('https://api.firecrawl.dev/v1/search', {
+    const res = await fetch(`${FIRECRAWL}/search`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${FIRECRAWL_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, limit }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body?.success) return [];
-    return (body.data || []).map((r) => r.url).filter(Boolean);
+    // v2 groups the results by source: the web results are in data.web.
+    return (body.data?.web || []).map((r) => r.url).filter(Boolean);
   } catch { return []; }
 }
 
